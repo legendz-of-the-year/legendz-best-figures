@@ -1,0 +1,41 @@
+# Migrações do banco:
+#   push em feature/**  -> supabase db push no DEV        (environment "dev")
+#   push em main        -> supabase db push na PRODUÇÃO   (environment "production", com aprovação)
+# Segredo em cada environment: SUPABASE_DB_URL = URI do Session pooler (com a senha codificada e ?sslmode=require).
+# supabase/producao/lancamento.sql NÃO roda aqui: é manual e só na produção.
+name: Migrações
+
+on:
+  push:
+    branches: [main, 'feature/**']
+    paths: ['supabase/migrations/**', '.github/workflows/migracoes.yml']
+  workflow_dispatch:
+
+jobs:
+  dev:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: dev
+    concurrency: banco-dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - run: supabase db push --remote="$SUPABASE_DB_URL" --yes
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+
+  producao:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency: banco-producao
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - run: supabase db push --remote="$SUPABASE_DB_URL" --yes
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
